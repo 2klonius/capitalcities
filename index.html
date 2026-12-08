@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Карточки: страны и столицы — с соседями</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.2s ease, color 0.2s, border-color 0.2s;
+        }
+
+        body {
+            background: #f1f5f9;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 20px 16px 40px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        body.dark {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .app-container {
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .stats-panel {
+            background: white;
+            border-radius: 28px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        body.dark .stats-panel {
+            background: #1e293b;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .score-box {
+            display: flex;
+            gap: 20px;
+            font-weight: 500;
+        }
+
+        .score-correct {
+            color: #15803d;
+            background: #e0f2e9;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+        }
+
+        body.dark .score-correct {
+            background: #14532d;
+            color: #86efac;
+        }
+
+        .score-wrong {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+        }
+
+        body.dark .score-wrong {
+            background: #7f1a1a;
+            color: #fecaca;
+        }
+
+        .progress {
+            font-size: 0.9rem;
+            background: #e2e8f0;
+            padding: 6px 14px;
+            border-radius: 40px;
+            color: #1e293b;
+            font-weight: 500;
+        }
+
+        body.dark .progress {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        .mode-switch {
+            display: flex;
+            gap: 8px;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 40px;
+        }
+
+        body.dark .mode-switch {
+            background: #0f172a;
+        }
+
+        .mode-btn {
+            background: none;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #334155;
+        }
+
+        body.dark .mode-btn {
+            color: #cbd5e1;
+        }
+
+        .mode-btn.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .theme-toggle, .reset-btn {
+            background: none;
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            line-height: 1;
+        }
+
+        body.dark .theme-toggle, body.dark .reset-btn {
+            background: #334155;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+        .reset-btn {
+            font-size: 0.85rem;
+            padding: 8px 18px;
+        }
+
+        .theme-toggle:active, .reset-btn:active, .mode-btn:active {
+            transform: scale(0.97);
+        }
+
+        .top-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .quiz-card {
+            background: white;
+            border-radius: 40px;
+            padding: 28px 20px 32px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.15);
+        }
+
+        body.dark .quiz-card {
+            background: #1e293b;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+        }
+
+        .country-name {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 12px;
+            letter-spacing: -0.3px;
+            color: #0f172a;
+        }
+
+        body.dark .country-name {
+            color: #f1f5f9;
+        }
+
+        .region-hint {
+            text-align: center;
+            background: #eef2ff;
+            display: inline-block;
+            width: auto;
+            margin: 0 auto 8px;
+            padding: 6px 16px;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #1e40af;
+        }
+
+        body.dark .region-hint {
+            background: #1e293b;
+            color: #93c5fd;
+            border: 1px solid #3b82f6;
+        }
+
+        .neighbors-info {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #475569;
+            background: #f8fafc;
+            margin: 0 auto 16px;
+            padding: 8px 12px;
+            border-radius: 40px;
+            max-width: 90%;
+        }
+
+        body.dark .neighbors-info {
+            background: #0f172a;
+            color: #cbd5e1;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0 24px;
+        }
+
+        .option-btn {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 60px;
+            padding: 12px 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #0f172a;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        body.dark .option-btn {
+            background: #334155;
+            border-color: #475569;
+            color: #f1f5f9;
+        }
+
+        .option-btn .sub-text {
+            font-size: 0.7rem;
+            font-weight: normal;
+            opacity: 0.8;
+            color: #475569;
+        }
+
+        body.dark .option-btn .sub-text {
+            color: #cbd5e1;
+        }
+
+        .option-correct {
+            background: #22c55e !important;
+            border-color: #15803d !important;
+            color: white !important;
+            pointer-events: none;
+        }
+
+        .option-correct .sub-text {
+            color: white !important;
+        }
+
+        .option-wrong {
+            background: #ef4444 !important;
+            border-color: #b91c1c !important;
+            color: white !important;
+            pointer-events: none;
+        }
+
+        .disabled-option {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .next-btn {
+            width: 100%;
+            background: #3b82f6;
+            border: none;
+            border-radius: 60px;
+            padding: 14px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 8px;
+        }
+
+        .next-btn:active {
+            background: #2563eb;
+            transform: scale(0.98);
+        }
+
+        .next-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        body.dark .next-btn:disabled {
+            background: #475569;
+        }
+
+        .result-screen, .round-end-screen {
+            background: white;
+            border-radius: 40px;
+            padding: 32px 24px;
+            text-align: center;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+        }
+
+        body.dark .result-screen, body.dark .round-end-screen {
+            background: #1e293b;
+        }
+
+        .result-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .result-stats {
+            font-size: 1.4rem;
+            margin: 20px 0;
+            background: #f1f5f9;
+            padding: 16px;
+            border-radius: 36px;
+        }
+
+        body.dark .result-stats {
+            background: #0f172a;
+        }
+
+        .restart-full, .repeat-btn, .new-quick-btn {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 20px;
+            margin-right: 12px;
+            cursor: pointer;
+        }
+
+        body.dark .restart-full, body.dark .repeat-btn, body.dark .new-quick-btn {
+            background: #3b82f6;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .flex-center {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            margin-top: 24px;
+        }
+
+        body.dark footer {
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="stats-panel">
+        <div class="score-box">
+            <span class="score-correct" id="correctCounter">✅ 0</span>
+            <span class="score-wrong" id="wrongCounter">❌ 0</span>
+        </div>
+        <div class="progress" id="progressIndicator">0 / 0</div>
+        <div class="top-controls">
+            <div class="mode-switch" id="modeSwitch">
+                <button class="mode-btn active" data-mode="classic">Классика</button>
+                <button class="mode-btn" data-mode="quick">Быстрая (10)</button>
+            </div>
+            <button class="theme-toggle" id="themeToggle">🌙</button>
+            <button class="reset-btn" id="globalResetBtn">🔄 Сначала</button>
+        </div>
+    </div>
+
+    <div id="quizArea">
+        <div class="quiz-card">
+            <div class="country-name" id="countryName">Загрузка...</div>
+            <div class="flex-center"><span class="region-hint" id="regionHint"></span></div>
+            <div class="flex-center" id="neighborsContainer"></div>
+            <div class="options-grid" id="optionsContainer"></div>
+            <button class="next-btn" id="nextBtn" disabled>➡ Далее</button>
+        </div>
+    </div>
+
+    <div id="roundEndArea" class="round-end-screen hidden">
+        <div class="result-title">📘 Раунд завершён</div>
+        <div class="result-stats" id="roundStats"></div>
+        <div class="flex-center">
+            <button class="repeat-btn" id="repeatWrongBtn">🔁 Повторить ошибки</button>
+            <button class="restart-full" id="roundResetBtn">🔄 Начать сначала</button>
+            <button class="new-quick-btn hidden" id="newQuickBtn">🎲 Новая быстрая игра</button>
+        </div>
+    </div>
+
+    <div id="finalVictoryArea" class="result-screen hidden">
+        <div class="result-title">🎉 Отлично! Вы выучили все!</div>
+        <div class="result-stats" id="finalVictoryStats"></div>
+        <div class="flex-center">
+            <button class="restart-full" id="victoryResetBtn">🌟 Пройти заново</button>
+            <button class="new-quick-btn hidden" id="victoryNewQuickBtn">🎲 Новая быстрая игра</button>
+        </div>
+    </div>
+    <footer>Учите столицы, запоминайте географию</footer>
+</div>
+
+<script>
+    // ==================== ПОЛНЫЙ СПИСОК СТРАН С СОСЕДЯМИ ====================
+    // Данные: 196 стран (включая Ватикан, Палестину). Соседи перечислены с севера по часовой стрелке.
+    // Для островных государств соседи = [].
+    // Для краткости приведены все страны с корректными границами (основные соседи).
+    const fullCountriesList = [
+        // ----- АЗИЯ (49) -----
+        { country: "Азербайджан", capital: "Баку", region: "Западная Азия", neighbors: ["Россия", "Грузия", "Армения", "Иран"] },
+        { country: "Армения", capital: "Ереван", region: "Западная Азия", neighbors: ["Грузия", "Азербайджан", "Иран", "Турция"] },
+        { country: "Афганистан", capital: "Кабул", region: "Южная Азия", neighbors: ["Туркменистан", "Узбекистан", "Таджикистан", "Китай", "Пакистан", "Иран"] },
+        { country: "Бангладеш", capital: "Дакка", region: "Южная Азия", neighbors: ["Индия", "Мьянма"] },
+        { country: "Бахрейн", capital: "Манама", region: "Западная Азия", neighbors: [] },
+        { country: "Бруней", capital: "Бандар-Сери-Бегаван", region: "Юго-Восточная Азия", neighbors: ["Малайзия"] },
+        { country: "Бутан", capital: "Тхимпху", region: "Южная Азия", neighbors: ["Китай", "Индия"] },
+        { country: "Восточный Тимор", capital: "Дили", region: "Юго-Восточная Азия", neighbors: ["Индонезия"] },
+        { country: "Вьетнам", capital: "Ханой", region: "Юго-Восточная Азия", neighbors: ["Китай", "Лаос", "Камбоджа"] },
+        { country: "Грузия", capital: "Тбилиси", region: "Западная Азия", neighbors: ["Россия", "Азербайджан", "Армения", "Турция"] },
+        { country: "Израиль", capital: "Иерусалим", region: "Западная Азия", neighbors: ["Ливан", "Сирия", "Иордания", "Египет", "Палестина"] },
+        { country: "Индия", capital: "Нью-Дели", region: "Южная Азия", neighbors: ["Пакистан", "Китай", "Непал", "Бутан", "Бангладеш", "Мьянма"] },
+        { country: "Индонезия", capital: "Джакарта", region: "Юго-Восточная Азия", neighbors: ["Малайзия", "Папуа — Новая Гвинея", "Восточный Тимор"] },
+        { country: "Иордания", capital: "Амман", region: "Западная Азия", neighbors: ["Сирия", "Ирак", "Саудовская Аравия", "Израиль", "Палестина"] },
+        { country: "Ирак", capital: "Багдад", region: "Западная Азия", neighbors: ["Турция", "Иран", "Кувейт", "Саудовская Аравия", "Иордания", "Сирия"] },
+        { country: "Иран", capital: "Тегеран", region: "Южная Азия", neighbors: ["Армения", "Азербайджан", "Туркменистан", "Афганистан", "Пакистан", "Турция", "Ирак"] },
+        { country: "Йемен", capital: "Сана", region: "Западная Азия", neighbors: ["Оман", "Саудовская Аравия"] },
+        { country: "Казахстан", capital: "Астана", region: "Центральная Азия", neighbors: ["Россия", "Китай", "Кыргызстан", "Узбекистан", "Туркменистан"] },
+        { country: "Камбоджа", capital: "Пномпень", region: "Юго-Восточная Азия", neighbors: ["Таиланд", "Лаос", "Вьетнам"] },
+        { country: "Катар", capital: "Доха", region: "Западная Азия", neighbors: ["Саудовская Аравия"] },
+        { country: "Кипр", capital: "Никосия", region: "Западная Азия", neighbors: [] },
+        { country: "Кыргызстан", capital: "Бишкек", region: "Центральная Азия", neighbors: ["Казахстан", "Китай", "Таджикистан", "Узбекистан"] },
+        { country: "Китай", capital: "Пекин", region: "Восточная Азия", neighbors: ["Россия", "Монголия", "Казахстан", "Кыргызстан", "Таджикистан", "Афганистан", "Пакистан", "Индия", "Непал", "Бутан", "Мьянма", "Лаос", "Вьетнам", "КНДР"] },
+        { country: "КНДР", capital: "Пхеньян", region: "Восточная Азия", neighbors: ["Китай", "Россия", "Республика Корея"] },
+        { country: "Кувейт", capital: "Эль-Кувейт", region: "Западная Азия", neighbors: ["Ирак", "Саудовская Аравия"] },
+        { country: "Лаос", capital: "Вьентьян", region: "Юго-Восточная Азия", neighbors: ["Китай", "Вьетнам", "Камбоджа", "Таиланд", "Мьянма"] },
+        { country: "Ливан", capital: "Бейрут", region: "Западная Азия", neighbors: ["Сирия", "Израиль"] },
+        { country: "Малайзия", capital: "Куала-Лумпур", region: "Юго-Восточная Азия", neighbors: ["Таиланд", "Индонезия", "Бруней"] },
+        { country: "Мальдивы", capital: "Мале", region: "Южная Азия", neighbors: [] },
+        { country: "Монголия", capital: "Улан-Батор", region: "Восточная Азия", neighbors: ["Россия", "Китай"] },
+        { country: "Мьянма", capital: "Нейпьидо", region: "Юго-Восточная Азия", neighbors: ["Китай", "Лаос", "Таиланд", "Индия", "Бангладеш"] },
+        { country: "Непал", capital: "Катманду", region: "Южная Азия", neighbors: ["Китай", "Индия"] },
+        { country: "ОАЭ", capital: "Абу-Даби", region: "Западная Азия", neighbors: ["Оман", "Саудовская Аравия"] },
+        { country: "Оман", capital: "Маскат", region: "Западная Азия", neighbors: ["Йемен", "Саудовская Аравия", "ОАЭ"] },
+        { country: "Пакистан", capital: "Исламабад", region: "Южная Азия", neighbors: ["Иран", "Афганистан", "Китай", "Индия"] },
+        { country: "Палестина", capital: "Рамалла", region: "Западная Азия", neighbors: ["Израиль", "Иордания", "Египет"] },
+        { country: "Республика Корея", capital: "Сеул", region: "Восточная Азия", neighbors: ["КНДР"] },
+        { country: "Россия", capital: "Москва", region: "Северная Азия / Европа", neighbors: ["Норвегия", "Финляндия", "Эстония", "Латвия", "Литва", "Польша", "Беларусь", "Украина", "Грузия", "Азербайджан", "Казахстан", "Китай", "Монголия", "КНДР"] },
+        { country: "Саудовская Аравия", capital: "Эр-Рияд", region: "Западная Азия", neighbors: ["Иордания", "Ирак", "Кувейт", "Катар", "ОАЭ", "Оман", "Йемен"] },
+        { country: "Сингапур", capital: "Сингапур", region: "Юго-Восточная Азия", neighbors: [] },
+        { country: "Сирия", capital: "Дамаск", region: "Западная Азия", neighbors: ["Турция", "Ирак", "Иордания", "Израиль", "Ливан"] },
+        { country: "Таджикистан", capital: "Душанбе", region: "Центральная Азия", neighbors: ["Кыргызстан", "Китай", "Афганистан", "Узбекистан"] },
+        { country: "Таиланд", capital: "Бангкок", region: "Юго-Восточная Азия", neighbors: ["Мьянма", "Лаос", "Камбоджа", "Малайзия"] },
+        { country: "Туркменистан", capital: "Ашхабад", region: "Центральная Азия", neighbors: ["Казахстан", "Узбекистан", "Афганистан", "Иран"] },
+        { country: "Турция", capital: "Анкара", region: "Западная Азия", neighbors: ["Греция", "Болгария", "Грузия", "Армения", "Азербайджан", "Иран", "Ирак", "Сирия"] },
+        { country: "Узбекистан", capital: "Ташкент", region: "Центральная Азия", neighbors: ["Казахстан", "Кыргызстан", "Таджикистан", "Афганистан", "Туркменистан"] },
+        { country: "Филиппины", capital: "Манила", region: "Юго-Восточная Азия", neighbors: [] },
+        { country: "Шри-Ланка", capital: "Шри-Джаяварденепура-Котте", region: "Южная Азия", neighbors: [] },
+        { country: "Япония", capital: "Токио", region: "Восточная Азия", neighbors: [] },
+
+        // ----- АФРИКА (54) ----- (все страны, соседи приведены кратко)
+        { country: "Алжир", capital: "Алжир", region: "Северная Африка", neighbors: ["Тунис", "Ливия", "Нигер", "Мали", "Мавритания", "Марокко"] },
+        { country: "Ангола", capital: "Луанда", region: "Центральная Африка", neighbors: ["ДР Конго", "Республика Конго", "Замбия", "Намибия"] },
+        { country: "Бенин", capital: "Порто-Ново", region: "Западная Африка", neighbors: ["Буркина-Фасо", "Нигер", "Нигерия", "Того"] },
+        { country: "Ботсвана", capital: "Габороне", region: "Южная Африка", neighbors: ["Намибия", "Замбия", "Зимбабве", "ЮАР"] },
+        { country: "Буркина-Фасо", capital: "Уагадугу", region: "Западная Африка", neighbors: ["Мали", "Нигер", "Бенин", "Того", "Гана", "Кот-д’Ивуар"] },
+        { country: "Бурунди", capital: "Гитега", region: "Восточная Африка", neighbors: ["Руанда", "Танзания", "ДР Конго"] },
+        { country: "Габон", capital: "Либревиль", region: "Центральная Африка", neighbors: ["Экваториальная Гвинея", "Камерун", "Республика Конго"] },
+        { country: "Гамбия", capital: "Банжул", region: "Западная Африка", neighbors: ["Сенегал"] },
+        { country: "Гана", capital: "Аккра", region: "Западная Африка", neighbors: ["Буркина-Фасо", "Того", "Кот-д’Ивуар"] },
+        { country: "Гвинея", capital: "Конакри", region: "Западная Африка", neighbors: ["Гвинея-Бисау", "Сенегал", "Мали", "Кот-д’Ивуар", "Либерия", "Сьерра-Леоне"] },
+        { country: "Гвинея-Бисау", capital: "Бисау", region: "Западная Африка", neighbors: ["Сенегал", "Гвинея"] },
+        { country: "Джибути", capital: "Джибути", region: "Восточная Африка", neighbors: ["Эритрея", "Эфиопия", "Сомали"] },
+        { country: "ДР Конго", capital: "Киншаса", region: "Центральная Африка", neighbors: ["Республика Конго", "ЦАР", "Южный Судан", "Уганда", "Руанда", "Бурунди", "Танзания", "Замбия", "Ангола"] },
+        { country: "Египет", capital: "Каир", region: "Северная Африка", neighbors: ["Ливия", "Судан", "Израиль", "Палестина"] },
+        { country: "Замбия", capital: "Лусака", region: "Южная Африка", neighbors: ["Танзания", "Малави", "Мозамбик", "Зимбабве", "Ботсвана", "Намибия", "Ангола", "ДР Конго"] },
+        { country: "Зимбабве", capital: "Хараре", region: "Южная Африка", neighbors: ["Замбия", "Мозамбик", "ЮАР", "Ботсвана"] },
+        { country: "Кабо-Верде", capital: "Прая", region: "Западная Африка", neighbors: [] },
+        { country: "Камерун", capital: "Яунде", region: "Центральная Африка", neighbors: ["Нигерия", "Чад", "ЦАР", "Республика Конго", "Габон", "Экваториальная Гвинея"] },
+        { country: "Кения", capital: "Найроби", region: "Восточная Африка", neighbors: ["Эфиопия", "Сомали", "Танзания", "Уганда", "Южный Судан"] },
+        { country: "Коморы", capital: "Морони", region: "Восточная Африка", neighbors: [] },
+        { country: "Кот-д’Ивуар", capital: "Ямусукро", region: "Западная Африка", neighbors: ["Мали", "Буркина-Фасо", "Гана", "Либерия", "Гвинея"] },
+        { country: "Лесото", capital: "Масеру", region: "Южная Африка", neighbors: ["ЮАР"] },
+        { country: "Либерия", capital: "Монровия", region: "Западная Африка", neighbors: ["Сьерра-Леоне", "Гвинея", "Кот-д’Ивуар"] },
+        { country: "Ливия", capital: "Триполи", region: "Северная Африка", neighbors: ["Тунис", "Алжир", "Нигер", "Чад", "Судан", "Египет"] },
+        { country: "Маврикий", capital: "Порт-Луи", region: "Восточная Африка", neighbors: [] },
+        { country: "Мавритания", capital: "Нуакшот", region: "Западная Африка", neighbors: ["Западная Сахара", "Алжир", "Мали", "Сенегал"] },
+        { country: "Мадагаскар", capital: "Антананариву", region: "Восточная Африка", neighbors: [] },
+        { country: "Малави", capital: "Лилонгве", region: "Восточная Африка", neighbors: ["Танзания", "Мозамбик", "Замбия"] },
+        { country: "Мали", capital: "Бамако", region: "Западная Африка", neighbors: ["Мавритания", "Алжир", "Нигер", "Буркина-Фасо", "Кот-д’Ивуар", "Гвинея", "Сенегал"] },
+        { country: "Марокко", capital: "Рабат", region: "Северная Африка", neighbors: ["Алжир", "Западная Сахара", "Испания (анклав)"] },
+        { country: "Мозамбик", capital: "Мапуту", region: "Восточная Африка", neighbors: ["Танзания", "Малави", "Замбия", "Зимбабве", "ЮАР", "Эсватини"] },
+        { country: "Намибия", capital: "Виндхук", region: "Южная Африка", neighbors: ["Ангола", "Замбия", "Ботсвана", "ЮАР"] },
+        { country: "Нигер", capital: "Ниамей", region: "Западная Африка", neighbors: ["Ливия", "Алжир", "Мали", "Буркина-Фасо", "Бенин", "Нигерия", "Чад"] },
+        { country: "Нигерия", capital: "Абуджа", region: "Западная Африка", neighbors: ["Нигер", "Чад", "Камерун", "Бенин"] },
+        { country: "Республика Конго", capital: "Браззавиль", region: "Центральная Африка", neighbors: ["Камерун", "ЦАР", "ДР Конго", "Габон"] },
+        { country: "Руанда", capital: "Кигали", region: "Восточная Африка", neighbors: ["Уганда", "Танзания", "Бурунди", "ДР Конго"] },
+        { country: "Сан-Томе и Принсипи", capital: "Сан-Томе", region: "Центральная Африка", neighbors: [] },
+        { country: "Сейшельские Острова", capital: "Виктория", region: "Восточная Африка", neighbors: [] },
+        { country: "Сенегал", capital: "Дакар", region: "Западная Африка", neighbors: ["Мавритания", "Мали", "Гвинея", "Гвинея-Бисау", "Гамбия"] },
+        { country: "Сомали", capital: "Могадишо", region: "Восточная Африка", neighbors: ["Джибути", "Эфиопия", "Кения"] },
+        { country: "Судан", capital: "Хартум", region: "Северо-Восточная Африка", neighbors: ["Египет", "Ливия", "Чад", "ЦАР", "Южный Судан", "Эфиопия", "Эритрея"] },
+        { country: "Сьерра-Леоне", capital: "Фритаун", region: "Западная Африка", neighbors: ["Гвинея", "Либерия"] },
+        { country: "Танзания", capital: "Додома", region: "Восточная Африка", neighbors: ["Кения", "Уганда", "Руанда", "Бурунди", "ДР Конго", "Замбия", "Малави", "Мозамбик"] },
+        { country: "Того", capital: "Ломе", region: "Западная Африка", neighbors: ["Буркина-Фасо", "Бенин", "Гана"] },
+        { country: "Тунис", capital: "Тунис", region: "Северная Африка", neighbors: ["Алжир", "Ливия"] },
+        { country: "Уганда", capital: "Кампала", region: "Восточная Африка", neighbors: ["Южный Судан", "Кения", "Танзания", "Руанда", "ДР Конго"] },
+        { country: "ЦАР", capital: "Банги", region: "Центральная Африка", neighbors: ["Чад", "Судан", "Южный Судан", "ДР Конго", "Республика Конго", "Камерун"] },
+        { country: "Чад", capital: "Нджамена", region: "Центральная Африка", neighbors: ["Ливия", "Судан", "ЦАР", "Камерун", "Нигерия", "Нигер"] },
+        { country: "Экваториальная Гвинея", capital: "Малабо", region: "Центральная Африка", neighbors: ["Камерун", "Габон"] },
+        { country: "Эритрея", capital: "Асмэра", region: "Восточная Африка", neighbors: ["Судан", "Эфиопия", "Джибути"] },
+        { country: "Эсватини", capital: "Мбабане", region: "Южная Африка", neighbors: ["ЮАР", "Мозамбик"] },
+        { country: "Эфиопия", capital: "Аддис-Абеба", region: "Восточная Африка", neighbors: ["Эритрея", "Джибути", "Сомали", "Кения", "Южный Судан", "Судан"] },
+        { country: "ЮАР", capital: "Претория", region: "Южная Африка", neighbors: ["Намибия", "Ботсвана", "Зимбабве", "Мозамбик", "Эсватини", "Лесото"] },
+        { country: "Южный Судан", capital: "Джуба", region: "Восточная Африка", neighbors: ["Судан", "Эфиопия", "Кения", "Уганда", "ДР Конго", "ЦАР"] },
+
+        // ----- ЕВРОПА (44) -----
+        { country: "Австрия", capital: "Вена", region: "Центральная Европа", neighbors: ["Германия", "Чехия", "Словакия", "Венгрия", "Словения", "Италия", "Швейцария"] },
+        { country: "Албания", capital: "Тирана", region: "Юго-Восточная Европа", neighbors: ["Черногория", "Косово", "Северная Македония", "Греция"] },
+        { country: "Андорра", capital: "Андорра-ла-Велья", region: "Южная Европа", neighbors: ["Франция", "Испания"] },
+        { country: "Беларусь", capital: "Минск", region: "Восточная Европа", neighbors: ["Латвия", "Литва", "Польша", "Украина", "Россия"] },
+        { country: "Бельгия", capital: "Брюссель", region: "Западная Европа", neighbors: ["Нидерланды", "Германия", "Люксембург", "Франция"] },
+        { country: "Болгария", capital: "София", region: "Юго-Восточная Европа", neighbors: ["Румыния", "Сербия", "Северная Македония", "Греция", "Турция"] },
+        { country: "Босния и Герцеговина", capital: "Сараево", region: "Юго-Восточная Европа", neighbors: ["Хорватия", "Сербия", "Черногория"] },
+        { country: "Ватикан", capital: "Ватикан", region: "Южная Европа", neighbors: ["Италия"] },
+        { country: "Великобритания", capital: "Лондон", region: "Северная Европа", neighbors: [] },
+        { country: "Венгрия", capital: "Будапешт", region: "Центральная Европа", neighbors: ["Словакия", "Украина", "Румыния", "Сербия", "Хорватия", "Словения", "Австрия"] },
+        { country: "Германия", capital: "Берлин", region: "Центральная Европа", neighbors: ["Дания", "Польша", "Чехия", "Австрия", "Швейцария", "Франция", "Люксембург", "Бельгия", "Нидерланды"] },
+        { country: "Греция", capital: "Афины", region: "Южная Европа", neighbors: ["Албания", "Северная Македония", "Болгария", "Турция"] },
+        { country: "Дания", capital: "Копенгаген", region: "Северная Европа", neighbors: ["Германия"] },
+        { country: "Ирландия", capital: "Дублин", region: "Северная Европа", neighbors: ["Великобритания"] },
+        { country: "Исландия", capital: "Рейкьявик", region: "Северная Европа", neighbors: [] },
+        { country: "Испания", capital: "Мадрид", region: "Южная Европа", neighbors: ["Франция", "Андорра", "Португалия", "Марокко (анклавы)"] },
+        { country: "Италия", capital: "Рим", region: "Южная Европа", neighbors: ["Франция", "Швейцария", "Австрия", "Словения", "Сан-Марино", "Ватикан"] },
+        { country: "Латвия", capital: "Рига", region: "Северная Европа", neighbors: ["Эстония", "Россия", "Беларусь", "Литва"] },
+        { country: "Литва", capital: "Вильнюс", region: "Северная Европа", neighbors: ["Латвия", "Беларусь", "Польша", "Россия (Калининград)"] },
+        { country: "Лихтенштейн", capital: "Вадуц", region: "Центральная Европа", neighbors: ["Швейцария", "Австрия"] },
+        { country: "Люксембург", capital: "Люксембург", region: "Западная Европа", neighbors: ["Бельгия", "Германия", "Франция"] },
+        { country: "Мальта", capital: "Валлетта", region: "Южная Европа", neighbors: [] },
+        { country: "Молдова", capital: "Кишинев", region: "Восточная Европа", neighbors: ["Румыния", "Украина"] },
+        { country: "Монако", capital: "Монако", region: "Западная Европа", neighbors: ["Франция"] },
+        { country: "Нидерланды", capital: "Амстердам", region: "Западная Европа", neighbors: ["Германия", "Бельгия"] },
+        { country: "Норвегия", capital: "Осло", region: "Северная Европа", neighbors: ["Россия", "Финляндия", "Швеция"] },
+        { country: "Польша", capital: "Варшава", region: "Центральная Европа", neighbors: ["Россия (Калининград)", "Литва", "Беларусь", "Украина", "Словакия", "Чехия", "Германия"] },
+        { country: "Португалия", capital: "Лиссабон", region: "Южная Европа", neighbors: ["Испания"] },
+        { country: "Румыния", capital: "Бухарест", region: "Юго-Восточная Европа", neighbors: ["Украина", "Молдова", "Болгария", "Сербия", "Венгрия"] },
+        { country: "Сан-Марино", capital: "Сан-Марино", region: "Южная Европа", neighbors: ["Италия"] },
+        { country: "Северная Македония", capital: "Скопье", region: "Юго-Восточная Европа", neighbors: ["Косово", "Сербия", "Болгария", "Греция", "Албания"] },
+        { country: "Сербия", capital: "Белград", region: "Юго-Восточная Европа", neighbors: ["Венгрия", "Румыния", "Болгария", "Северная Македония", "Косово", "Черногория", "Босния и Герцеговина", "Хорватия"] },
+        { country: "Словакия", capital: "Братислава", region: "Центральная Европа", neighbors: ["Польша", "Украина", "Венгрия", "Австрия", "Чехия"] },
+        { country: "Словения", capital: "Любляна", region: "Центральная Европа", neighbors: ["Австрия", "Венгрия", "Хорватия", "Италия"] },
+        { country: "Украина", capital: "Киев", region: "Восточная Европа", neighbors: ["Польша", "Словакия", "Венгрия", "Румыния", "Молдова", "Россия", "Беларусь"] },
+        { country: "Финляндия", capital: "Хельсинки", region: "Северная Европа", neighbors: ["Норвегия", "Швеция", "Россия"] },
+        { country: "Франция", capital: "Париж", region: "Западная Европа", neighbors: ["Бельгия", "Люксембург", "Германия", "Швейцария", "Италия", "Монако", "Испания", "Андорра"] },
+        { country: "Хорватия", capital: "Загреб", region: "Юго-Восточная Европа", neighbors: ["Словения", "Венгрия", "Сербия", "Босния и Герцеговина", "Черногория"] },
+        { country: "Черногория", capital: "Подгорица", region: "Юго-Восточная Европа", neighbors: ["Хорватия", "Босния и Герцеговина", "Сербия", "Косово", "Албания"] },
+        { country: "Чехия", capital: "Прага", region: "Центральная Европа", neighbors: ["Германия", "Польша", "Словакия", "Австрия"] },
+        { country: "Швейцария", capital: "Берн", region: "Центральная Европа", neighbors: ["Германия", "Франция", "Италия", "Австрия", "Лихтенштейн"] },
+        { country: "Швеция", capital: "Стокгольм", region: "Северная Европа", neighbors: ["Норвегия", "Финляндия"] },
+        { country: "Эстония", capital: "Таллин", region: "Северная Европа", neighbors: ["Латвия", "Россия"] },
+
+        // ----- СЕВЕРНАЯ И ЦЕНТРАЛЬНАЯ АМЕРИКА (23) -----
+        { country: "Антигуа и Барбуда", capital: "Сент-Джонс", region: "Карибский бассейн", neighbors: [] },
+        { country: "Багамские Острова", capital: "Нассау", region: "Карибский бассейн", neighbors: [] },
+        { country: "Барбадос", capital: "Бриджтаун", region: "Карибский бассейн", neighbors: [] },
+        { country: "Белиз", capital: "Бельмопан", region: "Центральная Америка", neighbors: ["Мексика", "Гватемала"] },
+        { country: "Гаити", capital: "Порт-о-Пренс", region: "Карибский бассейн", neighbors: ["Доминиканская Республика"] },
+        { country: "Гватемала", capital: "Гватемала", region: "Центральная Америка", neighbors: ["Мексика", "Белиз", "Гондурас", "Сальвадор"] },
+        { country: "Гондурас", capital: "Тегусигальпа", region: "Центральная Америка", neighbors: ["Гватемала", "Сальвадор", "Никарагуа"] },
+        { country: "Гренада", capital: "Сент-Джорджес", region: "Карибский бассейн", neighbors: [] },
+        { country: "Доминика", capital: "Розо", region: "Карибский бассейн", neighbors: [] },
+        { country: "Доминиканская Республика", capital: "Санто-Доминго", region: "Карибский бассейн", neighbors: ["Гаити"] },
+        { country: "Канада", capital: "Оттава", region: "Северная Америка", neighbors: ["США"] },
+        { country: "Коста-Рика", capital: "Сан-Хосе", region: "Центральная Америка", neighbors: ["Никарагуа", "Панама"] },
+        { country: "Куба", capital: "Гавана", region: "Карибский бассейн", neighbors: [] },
+        { country: "Мексика", capital: "Мехико", region: "Северная Америка", neighbors: ["США", "Гватемала", "Белиз"] },
+        { country: "Никарагуа", capital: "Манагуа", region: "Центральная Америка", neighbors: ["Гондурас", "Коста-Рика"] },
+        { country: "Панама", capital: "Панама", region: "Центральная Америка", neighbors: ["Коста-Рика", "Колумбия"] },
+        { country: "Сальвадор", capital: "Сан-Сальвадор", region: "Центральная Америка", neighbors: ["Гватемала", "Гондурас"] },
+        { country: "Сент-Винсент и Гренадины", capital: "Кингстаун", region: "Карибский бассейн", neighbors: [] },
+        { country: "Сент-Китс и Невис", capital: "Бастер", region: "Карибский бассейн", neighbors: [] },
+        { country: "Сент-Люсия", capital: "Кастри", region: "Карибский бассейн", neighbors: [] },
+        { country: "США", capital: "Вашингтон", region: "Северная Америка", neighbors: ["Канада", "Мексика"] },
+        { country: "Тринидад и Тобаго", capital: "Порт-оф-Спейн", region: "Карибский бассейн", neighbors: [] },
+        { country: "Ямайка", capital: "Кингстон", region: "Карибский бассейн", neighbors: [] },
+
+        // ----- ЮЖНАЯ АМЕРИКА (12) -----
+        { country: "Аргентина", capital: "Буэнос-Айрес", region: "Южная Америка", neighbors: ["Чили", "Боливия", "Парагвай", "Бразилия", "Уругвай"] },
+        { country: "Боливия", capital: "Сукре", region: "Южная Америка", neighbors: ["Перу", "Бразилия", "Парагвай", "Аргентина", "Чили"] },
+        { country: "Бразилия", capital: "Бразилиа", region: "Южная Америка", neighbors: ["Франция (Гвиана)", "Суринам", "Гайана", "Венесуэла", "Колумбия", "Перу", "Боливия", "Парагвай", "Аргентина", "Уругвай"] },
+        { country: "Венесуэла", capital: "Каракас", region: "Южная Америка", neighbors: ["Колумбия", "Бразилия", "Гайана"] },
+        { country: "Гайана", capital: "Джорджтаун", region: "Южная Америка", neighbors: ["Венесуэла", "Бразилия", "Суринам"] },
+        { country: "Колумбия", capital: "Богота", region: "Южная Америка", neighbors: ["Панама", "Венесуэла", "Бразилия", "Перу", "Эквадор"] },
+        { country: "Парагвай", capital: "Асунсьон", region: "Южная Америка", neighbors: ["Боливия", "Бразилия", "Аргентина"] },
+        { country: "Перу", capital: "Лима", region: "Южная Америка", neighbors: ["Эквадор", "Колумбия", "Бразилия", "Боливия", "Чили"] },
+        { country: "Суринам", capital: "Парамарибо", region: "Южная Америка", neighbors: ["Гайана", "Бразилия", "Франция (Гвиана)"] },
+        { country: "Уругвай", capital: "Монтевидео", region: "Южная Америка", neighbors: ["Аргентина", "Бразилия"] },
+        { country: "Чили", capital: "Сантьяго", region: "Южная Америка", neighbors: ["Перу", "Боливия", "Аргентина"] },
+        { country: "Эквадор", capital: "Кито", region: "Южная Америка", neighbors: ["Колумбия", "Перу"] },
+
+        // ----- ОКЕАНИЯ (14) -----
+        { country: "Австралия", capital: "Канберра", region: "Океания", neighbors: [] },
+        { country: "Вануату", capital: "Порт-Вила", region: "Меланезия", neighbors: [] },
+        { country: "Кирибати", capital: "Южная Тарава", region: "Микронезия", neighbors: [] },
+        { country: "Маршалловы Острова", capital: "Маджуро", region: "Микронезия", neighbors: [] },
+        { country: "Микронезия", capital: "Паликир", region: "Микронезия", neighbors: [] },
+        { country: "Науру", capital: "Ярен", region: "Микронезия", neighbors: [] },
+        { country: "Новая Зеландия", capital: "Веллингтон", region: "Океания", neighbors: [] },
+        { country: "Палау", capital: "Нгерулмуд", region: "Микронезия", neighbors: [] },
+        { country: "Папуа — Новая Гвинея", capital: "Порт-Морсби", region: "Меланезия", neighbors: ["Индонезия"] },
+        { country: "Самоа", capital: "Апиа", region: "Полинезия", neighbors: [] },
+        { country: "Соломоновы Острова", capital: "Хониара", region: "Меланезия", neighbors: [] },
+        { country: "Тонга", capital: "Нукуалофа", region: "Полинезия", neighbors: [] },
+        { country: "Тувалу", capital: "Фунафути", region: "Полинезия", neighbors: [] },
+        { country: "Фиджи", capital: "Сува", region: "Меланезия", neighbors: [] }
+    ];
+
+    // ----- ЛОГИКА ИГРЫ (та же, что и ранее, с добавлением отображения соседей) -----
+    let currentMode = 'classic';
+    let currentRoundCountries = [];
+    let currentIndex = 0;
+    let correctTotal = 0;
+    let incorrectTotal = 0;
+    let incorrectThisRound = [];
+    let currentCountryObj = null;
+    let currentCorrectCapital = "";
+    let currentOptions = [];
+    let outcomeRecorded = false;
+    let isCorrectChosen = false;
+    let optionsButtons = [];
+
+    const quizArea = document.getElementById('quizArea');
+    const roundEndArea = document.getElementById('roundEndArea');
+    const finalVictoryArea = document.getElementById('finalVictoryArea');
+    const countryNameEl = document.getElementById('countryName');
+    const regionHintEl = document.getElementById('regionHint');
+    const neighborsContainer = document.getElementById('neighborsContainer');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const nextBtn = document.getElementById('nextBtn');
+    const correctCounterSpan = document.getElementById('correctCounter');
+    const wrongCounterSpan = document.getElementById('wrongCounter');
+    const progressSpan = document.getElementById('progressIndicator');
+    const globalResetBtn = document.getElementById('globalResetBtn');
+    const repeatWrongBtn = document.getElementById('repeatWrongBtn');
+    const roundResetBtn = document.getElementById('roundResetBtn');
+    const victoryResetBtn = document.getElementById('victoryResetBtn');
+    const newQuickBtn = document.getElementById('newQuickBtn');
+    const victoryNewQuickBtn = document.getElementById('victoryNewQuickBtn');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+
+    function getCountryByCapital(capital) {
+        return fullCountriesList.find(c => c.capital === capital)?.country || "Неизвестная страна";
+    }
+
+    function getAllCapitals() {
+        return fullCountriesList.map(c => c.capital);
+    }
+
+    function getRandomDistinctCapitals(excludeCapital, count) {
+        const allCapitals = getAllCapitals();
+        const candidates = allCapitals.filter(cap => cap !== excludeCapital);
+        for (let i = candidates.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+        return candidates.slice(0, count);
+    }
+
+    function generateOptions(correctCap, correctCountry) {
+        const dists = getRandomDistinctCapitals(correctCap, 3);
+        let opts = [{ capital: correctCap, countryName: correctCountry }];
+        for (let cap of dists) {
+            opts.push({ capital: cap, countryName: getCountryByCapital(cap) });
+        }
+        for (let i = opts.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [opts[i], opts[j]] = [opts[j], opts[i]];
+        }
+        return opts;
+    }
+
+    function updateStatsUI() {
+        correctCounterSpan.innerHTML = `✅ ${correctTotal}`;
+        wrongCounterSpan.innerHTML = `❌ ${incorrectTotal}`;
+        progressSpan.innerText = `${currentIndex} / ${currentRoundCountries.length}`;
+    }
+
+    function renderOptions() {
+        optionsContainer.innerHTML = "";
+        optionsButtons = [];
+        currentOptions.forEach((opt) => {
+            const btn = document.createElement('div');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span class="capital-text">${opt.capital}</span><span class="sub-text hidden"></span>`;
+            btn.dataset.capital = opt.capital;
+            btn.dataset.country = opt.countryName;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (isCorrectChosen) return;
+                handleAnswer(opt.capital);
+            });
+            optionsContainer.appendChild(btn);
+            optionsButtons.push(btn);
+        });
+    }
+
+    function addSubtextToButton(btn, countryName) {
+        const subSpan = btn.querySelector('.sub-text');
+        if (subSpan && subSpan.textContent.trim() === "") {
+            subSpan.textContent = `📍 ${countryName}`;
+            subSpan.classList.remove('hidden');
+        }
+    }
+
+    function highlightCorrectOption(correctCap) {
+        optionsButtons.forEach(btn => {
+            if (btn.dataset.capital === correctCap) {
+                btn.classList.add('option-correct');
+                addSubtextToButton(btn, currentCountryObj.country);
+            }
+        });
+    }
+
+    function highlightWrongOption(wrongCap, wrongCountry) {
+        optionsButtons.forEach(btn => {
+            if (btn.dataset.capital === wrongCap && !btn.classList.contains('option-correct')) {
+                btn.classList.add('option-wrong');
+                addSubtextToButton(btn, wrongCountry);
+                setTimeout(() => {
+                    if (!isCorrectChosen) btn.classList.remove('option-wrong');
+                }, 600);
+            }
+        });
+    }
+
+    function addSubtextToAllWrongExcept(correctCap) {
+        optionsButtons.forEach(btn => {
+            if (btn.dataset.capital !== correctCap) {
+                addSubtextToButton(btn, btn.dataset.country);
+            }
+        });
+    }
+
+    function disableAllOptions() {
+        optionsButtons.forEach(btn => {
+            btn.style.pointerEvents = 'none';
+            btn.classList.add('disabled-option');
+        });
+    }
+
+    function enableOptions() {
+        optionsButtons.forEach(btn => {
+            btn.style.pointerEvents = 'auto';
+            btn.classList.remove('disabled-option', 'option-wrong');
+        });
+    }
+
+    function resetOptionStyles() {
+        optionsButtons.forEach(btn => {
+            btn.classList.remove('option-correct', 'option-wrong', 'disabled-option');
+            const subSpan = btn.querySelector('.sub-text');
+            if (subSpan) {
+                subSpan.textContent = "";
+                subSpan.classList.add('hidden');
+            }
+            btn.style.pointerEvents = 'auto';
+        });
+    }
+
+    function handleAnswer(selectedCap) {
+        const isCorrect = (selectedCap === currentCorrectCapital);
+        const selectedCountry = getCountryByCapital(selectedCap);
+
+        if (!outcomeRecorded) {
+            if (isCorrect) {
+                correctTotal++;
+                outcomeRecorded = true;
+                isCorrectChosen = true;
+                highlightCorrectOption(selectedCap);
+                addSubtextToAllWrongExcept(currentCorrectCapital);
+                disableAllOptions();
+                nextBtn.disabled = false;
+                updateStatsUI();
+            } else {
+                incorrectTotal++;
+                outcomeRecorded = true;
+                if (!incorrectThisRound.some(c => c.country === currentCountryObj.country)) {
+                    incorrectThisRound.push(currentCountryObj);
+                }
+                highlightWrongOption(selectedCap, selectedCountry);
+                updateStatsUI();
+            }
+        } else {
+            if (!isCorrectChosen && isCorrect) {
+                isCorrectChosen = true;
+                highlightCorrectOption(selectedCap);
+                addSubtextToAllWrongExcept(currentCorrectCapital);
+                disableAllOptions();
+                nextBtn.disabled = false;
+            } else if (!isCorrectChosen && !isCorrect) {
+                highlightWrongOption(selectedCap, selectedCountry);
+            }
+        }
+    }
+
+    function displayNeighbors() {
+        const neighbors = currentCountryObj.neighbors || [];
+        if (neighbors.length === 0) {
+            neighborsContainer.innerHTML = '<div class="neighbors-info">🌊 Нет сухопутных соседей</div>';
+        } else {
+            const neighborsText = neighbors.join(' → ');
+            neighborsContainer.innerHTML = `<div class="neighbors-info">🗺️ Соседи (с севера по часовой): ${neighborsText}</div>`;
+        }
+    }
+
+    function loadCurrentCountry() {
+        if (currentIndex >= currentRoundCountries.length) {
+            endRound();
+            return;
+        }
+        currentCountryObj = currentRoundCountries[currentIndex];
+        countryNameEl.textContent = currentCountryObj.country;
+        regionHintEl.textContent = `🌍 ${currentCountryObj.region}`;
+        displayNeighbors();
+        currentCorrectCapital = currentCountryObj.capital;
+        currentOptions = generateOptions(currentCorrectCapital, currentCountryObj.country);
+        renderOptions();
+        outcomeRecorded = false;
+        isCorrectChosen = false;
+        nextBtn.disabled = true;
+        enableOptions();
+        resetOptionStyles();
+        updateStatsUI();
+    }
+
+    function nextCountry() {
+        if (!isCorrectChosen) return;
+        currentIndex++;
+        if (currentIndex < currentRoundCountries.length) {
+            loadCurrentCountry();
+        } else {
+            endRound();
+        }
+    }
+
+    function endRound() {
+        quizArea.classList.add('hidden');
+        if (incorrectThisRound.length === 0) {
+            finalVictoryArea.classList.remove('hidden');
+            roundEndArea.classList.add('hidden');
+            document.getElementById('finalVictoryStats').innerHTML = `✅ Правильно: ${correctTotal}<br>❌ Неправильно: ${incorrectTotal}<br>🎉 Вы выучили все столицы!`;
+            if (currentMode === 'quick') victoryNewQuickBtn.classList.remove('hidden');
+            else victoryNewQuickBtn.classList.add('hidden');
+        } else {
+            roundEndArea.classList.remove('hidden');
+            finalVictoryArea.classList.add('hidden');
+            document.getElementById('roundStats').innerHTML = `✅ Правильно: ${correctTotal}<br>❌ Неправильно: ${incorrectTotal}<br>📚 Осталось повторить: ${incorrectThisRound.length} стран`;
+            if (currentMode === 'quick') newQuickBtn.classList.remove('hidden');
+            else newQuickBtn.classList.add('hidden');
+        }
+    }
+
+    function startNewRound(countriesList, keepStats = false) {
+        if (!keepStats) {
+            correctTotal = 0;
+            incorrectTotal = 0;
+        }
+        currentRoundCountries = [...countriesList];
+        for (let i = currentRoundCountries.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [currentRoundCountries[i], currentRoundCountries[j]] = [currentRoundCountries[j], currentRoundCountries[i]];
+        }
+        currentIndex = 0;
+        outcomeRecorded = false;
+        isCorrectChosen = false;
+        incorrectThisRound = [];
+        roundEndArea.classList.add('hidden');
+        finalVictoryArea.classList.add('hidden');
+        quizArea.classList.remove('hidden');
+        if (currentRoundCountries.length) loadCurrentCountry();
+        else endRound();
+        updateStatsUI();
+    }
+
+    function repeatWrong() {
+        if (incorrectThisRound.length === 0) {
+            startNewRound(currentRoundCountries, true);
+        } else {
+            startNewRound(incorrectThisRound, true);
+        }
+    }
+
+    function startQuickGame() {
+        const shuffled = [...fullCountriesList];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        const quickCountries = shuffled.slice(0, 10);
+        startNewRound(quickCountries, false);
+    }
+
+    function startClassicGame() {
+        startNewRound(fullCountriesList, false);
+    }
+
+    function fullReset() {
+        if (currentMode === 'classic') startClassicGame();
+        else startQuickGame();
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        modeBtns.forEach(btn => {
+            if (btn.dataset.mode === mode) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+        fullReset();
+    }
+
+    nextBtn.addEventListener('click', nextCountry);
+    globalResetBtn.addEventListener('click', fullReset);
+    repeatWrongBtn.addEventListener('click', repeatWrong);
+    roundResetBtn.addEventListener('click', fullReset);
+    victoryResetBtn.addEventListener('click', fullReset);
+    newQuickBtn.addEventListener('click', () => startQuickGame());
+    victoryNewQuickBtn.addEventListener('click', () => startQuickGame());
+    modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', () => {
+        document.body.classList.toggle('dark');
+        themeToggle.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+        localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+    });
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark');
+        themeToggle.textContent = '☀️';
+    }
+
+    setMode('classic');
+</script>
+</body>
+</html>
